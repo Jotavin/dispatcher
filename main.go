@@ -6,6 +6,9 @@ import (
 	"log"
 	"net/http"
 	"time"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 type WebhookDispatcher struct {
@@ -25,6 +28,16 @@ type Webhook struct {
 }
 
 func main(){
+
+	dsn := "host=localhost user=postgres password=admin dbname=dispatcher port=5432 sslmode=disable"
+
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	if err != nil {
+		log.Fatal("Failed to connect:", err)
+	}
+
+	fmt.Println("Connected do Postgres! 👌")
+
 	http.HandleFunc("/v1/dispatcher", func(w http.ResponseWriter, r *http.Request) {
 		// Validating request
 		if r.Method != http.MethodPost {
@@ -48,7 +61,7 @@ func main(){
 		}
 
 		// TODO: Save in postgres
-
+		createWebhook(db, req)
 
 		// Responding to the client
 		w.Header().Set("Contet-Type", "application/json")
@@ -63,4 +76,20 @@ func main(){
 
 
 	log.Fatal(http.ListenAndServe(":8080", nil))
+}
+
+func createWebhook(db *gorm.DB, webhook WebhookDispatcher) {
+	data := Webhook{
+		DestinationURL: webhook.DestinationURL,
+		Payload: webhook.Payload,
+		Status: "pending",
+	}
+
+	result := db.Create(&data)
+	if result.Error != nil {
+		log.Println("Error:", result.Error)
+		return
+	}
+
+	fmt.Printf("Webhook criado com ID: %d\n", data.ID)
 }
