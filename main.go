@@ -42,7 +42,6 @@ func main(){
 		// Validating request
 		if r.Method != http.MethodPost {
 			http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
-			fmt.Println(r.Response.StatusCode)
 			return
 		}
 		
@@ -64,7 +63,7 @@ func main(){
 		createWebhook(db, req)
 
 		// Responding to the client
-		w.Header().Set("Contet-Type", "application/json")
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"webhook": "accepted",
