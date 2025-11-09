@@ -19,7 +19,7 @@ type WebhookDispatcher struct {
 
 type Webhook struct {
 	ID uint `gorm:"primaryKey"`
-	DestinationURL string `json:"not null"`
+	DestinationURL string `gorm:"not null"`
 	Payload json.RawMessage `gorm:"type:jsonb;not null"`
 	Status string `gorm:"default:pending"`
 	Attempts int `gorm:"default:0"`
@@ -60,7 +60,14 @@ func main(){
 		}
 
 		// TODO: Save in postgres
-		createWebhook(db, req)
+		webhookID, err := createWebhook(db, req)
+		if err != nil {
+			log.Println("Error creating webhook:", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+
+		log.Printf("Webhook craeted: ID=%d, Destination=%s\n", webhookID, req.DestinationURL)
 
 		// Responding to the client
 		w.Header().Set("Content-Type", "application/json")
@@ -77,7 +84,7 @@ func main(){
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
 
-func createWebhook(db *gorm.DB, webhook WebhookDispatcher) {
+func createWebhook(db *gorm.DB, webhook WebhookDispatcher) (uint, error) {
 	data := Webhook{
 		DestinationURL: webhook.DestinationURL,
 		Payload: webhook.Payload,
@@ -87,8 +94,9 @@ func createWebhook(db *gorm.DB, webhook WebhookDispatcher) {
 	result := db.Create(&data)
 	if result.Error != nil {
 		log.Println("Error:", result.Error)
-		return
+		return 0, result.Error
 	}
 
 	fmt.Printf("Webhook criado com ID: %d\n", data.ID)
+	return data.ID, nil
 }
